@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Betting Analysis Prototype</title>
+    
+    <!-- Required Libraries -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/history@5/umd/history.development.js"></script>
+    <script src="https://unpkg.com/react-router@6.3.0/umd/react-router.development.js"></script>
+    <script src="https://unpkg.com/react-router-dom@6.3.0/umd/react-router-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+
+    <!-- Tailwind Config -->
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#135bec",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#101622",
+                        "card-dark": "#1e2330",
+                        "card-border": "#2a3142",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"],
+                        "mono": ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", "monospace"],
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: max(884px, 100dvh);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+        details[open] summary .chevron {
+            transform: rotate(180deg);
+        }
+        /* Safe area for mobile bottom nav */
+        .pb-safe-area {
+            padding-bottom: env(safe-area-inset-bottom, 20px);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-gray-900 dark:text-white font-display antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Global Destructuring
+        const { useState, useEffect } = React;
+        const { createRoot } = ReactDOM;
+        const { MemoryRouter, Routes, Route, Link, useNavigate, useLocation } = ReactRouterDOM;
+
+        // --- Data & Constants ---
+
+        const deterministicMatches = [
+            {
+                id: 1,
+                league: "Premier League",
+                time: "Today, 19:45",
+                team1: "Arsenal",
+                team2: "Liverpool",
+                bg: "https://lh3.googleusercontent.com/aida-public/AB6AXuCA7vpxmZddfGKl7U6Q0wyxKbkJ9SftaqFrKBMDy88k9j7ERjEXlF9XltRiHKnKcCHpuYhKAwV3c2QW9Ho7Lpt_m-uFFgdW-6CHGCyDaWFt-6lIVfi_XeWbiSvXDCleBxE9EIhnLKfYcEOhNVjUZC0AUf54tFJutx5hDPFGeAlbGn9lNBS6ueKUOPfrRwZ4wp1Dj5leI275e-951KVrHAwMtPJkd_qejNbmYbVWgvEoP0kmVAV7hFJbqg5vd2B2E6lQkLph4AsS5fQ",
+                primaryPickLabel: "Both Teams to Score",
+                primaryPickValue: "YES",
+                confidence: 78,
+                confidenceColor: "bg-primary",
+                textColor: "text-primary",
+                secondaryLabel: "Over 2.5 Goals",
+                riskLabel: "Low Risk",
+                riskColorClass: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-100 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
+            },
+            {
+                id: 2,
+                league: "La Liga",
+                time: "Tomorrow, 20:00",
+                team1: "Real Madrid",
+                team2: "Barcelona",
+                bg: "https://lh3.googleusercontent.com/aida-public/AB6AXuAhRX8yjaATErM8gq5ojsXX5WX-RbE7dI5ZM8x4j0-ruo6GlfctIjKR76rwrzYTP_fFbbGy5L7iYnwTT_7vo3uhF1at5J-1vY_pfbnhPBkVwvm8DNUZ7wKIjxfqAF6noJ_J4tkNiOVqKlrIW6d2WxEVZ05KLah9A9wMMjntv7a-RZPW_dkYl_aVWlMiqu415qaSSWXNR3TJjbGFX104fWFrbPRLvHYFgNLTmklm19nVO4AYQzB9Sv3ZJjLIRsGjvpMFy24OP1STt8k",
+                primaryPickLabel: "Match Winner",
+                primaryPickValue: "Real Madrid",
+                confidence: 65,
+                confidenceColor: "bg-amber-500 dark:bg-amber-400",
+                textColor: "text-amber-500 dark:text-amber-400",
+                secondaryLabel: null, // Collapsed by default in source
+                riskLabel: null,
+                riskColorClass: null
+            },
+            {
+                id: 3,
+                league: "Bundesliga",
+                time: "Sat, 14:30",
+                team1: "Bayern Munich",
+                team2: "Dortmund",
+                bg: "https://lh3.googleusercontent.com/aida-public/AB6AXuBjn_T0xSsHIShb7hgZqJmLZS8DWRBW70hCIW3PpWFEeuUlIbTcT3G9S2cxTZGoq0gBKgqyI4HDJ-LPclTrviuV32o6ZZgH0lYVmaFBrCu-xW5-86dzmffgxv_3RlVT9KRlHL7wELbhKGhxSQp50P1nbg5exVR83TborIZNkvFxCYxoO51hCBs1x4c6TGgkpeZ5M-suGfS-9uFYxp0SCEpbkYjEZWrx4CaAm1oKEskry87ku3FWXFj0Qns7ekQCXn9VAWeHJ4RgCo8",
+                primaryPickLabel: "Total Goals",
+                primaryPickValue: "Over 4.5 Goals",
+                confidence: 45,
+                confidenceColor: "bg-red-500 dark:bg-red-400",
+                textColor: "text-red-500 dark:text-red-400",
+                secondaryLabel: null,
+                riskLabel: null,
+                riskColorClass: null
+            }
+        ];
+
+        const hybridMatches = [
+            {
+                id: 101,
+                league: "Premier League",
+                time: "Today • 20:00",
+                team1: "Man City",
+                team2: "Liverpool",
+                pickType: "1X2",
+                pickValue: "Home Win",
+                confidence: 78,
+                bar1: 40, bar2: 63.3,
+                riskProfile: "Medium",
+                riskClass: "bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-400",
+                secondary: "Over 2.5 Goals",
+                odds: "1.65",
+                prob: "65%",
+                primaryColor: "bg-primary"
+            },
+            {
+                id: 102,
+                league: "La Liga",
+                time: "Today • 22:00",
+                team1: "Real Madrid",
+                team2: "Barcelona",
+                pickType: "BTTS",
+                pickValue: "Yes",
+                confidence: 62,
+                bar1: 40, bar2: 36.6,
+                riskProfile: "High",
+                riskClass: "bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-400",
+                secondary: "Over 3.5 Goals",
+                odds: "2.10",
+                prob: "55%",
+                primaryColor: "bg-primary/80"
+            },
+            {
+                id: 103,
+                league: "Serie A",
+                time: "Tomorrow • 18:00",
+                team1: "Juventus",
+                team2: "AC Milan",
+                pickType: "Double Chance",
+                pickValue: "1X",
+                confidence: 88,
+                bar1: 40, bar2: 80,
+                riskProfile: "Low",
+                riskClass: "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400",
+                secondary: "Under 2.5 Goals",
+                odds: "1.80",
+                prob: "58%",
+                primaryColor: "bg-emerald-500"
+            }
+        ];
+
+        // --- Shared Components ---
+
+        const NavLink = ({ to, icon, label, active }) => {
+            const colorClass = active ? "text-primary" : "text-slate-400";
+            const fillClass = active ? "fill-current" : "";
+            
+            return (
+                <Link to={to} className={`flex flex-col items-center gap-1 ${colorClass}`}>
+                    <span className={`material-symbols-outlined ${fillClass}`}>{icon}</span>
+                    <span className="text-[10px] font-medium">{label}</span>
+                </Link>
+            );
+        };
+
+        const BottomNav = () => {
+            const location = useLocation();
+            
+            return (
+                <div className="fixed bottom-0 w-full bg-white/90 dark:bg-[#101622]/90 backdrop-blur-lg border-t border-gray-200 dark:border-white/5 h-16 px-6 flex items-center justify-between z-50">
+                    <NavLink to="/deterministic" icon="home" label="Home" active={location.pathname === "/deterministic"} />
+                    <NavLink to="/" icon="analytics" label="Analysis" active={location.pathname === "/"} />
+                    <NavLink to="/" icon="confirmation_number" label="Tickets" active={false} />
+                    <NavLink to="/" icon="person" label="Profile" active={false} />
+                </div>
+            );
+        };
+
+        // --- Screen 1: Deterministic View ---
+
+        const DeterministicMatchCard = ({ match }) => {
+            const [expanded, setExpanded] = useState(match.secondaryLabel !== null);
+
+            return (
+                <article className="bg-white dark:bg-[#1e2229] rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden">
+                    <div className="relative h-24 w-full bg-gray-200 dark:bg-gray-800">
+                        <div className="absolute inset-0 bg-cover bg-center opacity-60 mix-blend-overlay" style={{backgroundImage: `url('${match.bg}')`}}></div>
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#1e2229] to-transparent"></div>
+                        <div className="absolute bottom-3 left-4 right-4 flex justify-between items-end">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-white/80 bg-black/30 px-2 py-0.5 rounded backdrop-blur-sm">{match.league}</span>
+                            <span className="text-xs text-white/70 font-medium">{match.time}</span>
+                        </div>
+                    </div>
+                    <div className="px-5 pt-3 pb-5">
+                        <h2 className="text-xl font-bold text-gray-900 dark:text-white leading-tight mb-4">{match.team1} vs {match.team2}</h2>
+                        <div className="bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5 rounded-xl p-4 mb-4">
+                            <div className="flex flex-col gap-3">
+                                <div>
+                                    <div className="flex justify-between items-center mb-1">
+                                        <span className={`text-[10px] font-bold uppercase tracking-widest opacity-90 ${match.textColor === 'text-primary' ? 'text-primary' : 'text-gray-500 dark:text-gray-400'}`}>Primary Pick</span>
+                                        <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">{match.primaryPickLabel}</span>
+                                    </div>
+                                    <div className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">{match.primaryPickValue}</div>
+                                </div>
+                                <div className="w-full">
+                                    <div className="flex justify-between items-end mb-1.5">
+                                        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Confidence</span>
+                                        <span className={`text-xs font-bold ${match.textColor}`}>{match.confidence}%</span>
+                                    </div>
+                                    <div className="h-1.5 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                                        <div className={`h-full ${match.confidenceColor} rounded-full`} style={{width: `${match.confidence}%`}}></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="border-t border-gray-100 dark:border-gray-800 pt-2 mt-2">
+                            <button 
+                                onClick={() => setExpanded(!expanded)}
+                                className="w-full flex items-center justify-between pb-3 cursor-pointer group focus:outline-none"
+                            >
+                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest opacity-90">Secondary Picks (1)</span>
+                                <span className={`material-symbols-outlined text-gray-400 dark:text-gray-500 text-lg group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors transform ${expanded ? 'rotate-0' : 'rotate-180'}`}>expand_less</span>
+                            </button>
+                            {expanded && (
+                                <div className="flex items-center justify-between animate-in fade-in slide-in-from-top-1 duration-200">
+                                    <span className="text-sm font-medium text-gray-700 dark:text-gray-200">{match.secondaryLabel || "No secondary pick"}</span>
+                                    {match.riskLabel && (
+                                        <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md ${match.riskColorClass}`}>
+                                            <span className="text-[10px] font-bold uppercase tracking-wide">{match.riskLabel}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </article>
+            );
+        };
+
+        const DeterministicScreen = () => {
+            const [ticketFilter, setTicketFilter] = useState("Safe");
+            const navigate = useNavigate();
+
+            return (
+                <div className="bg-background-light dark:bg-background-dark text-gray-900 dark:text-white font-display min-h-screen flex flex-col antialiased">
+                    <header className="sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-white/80 dark:bg-[#101622]/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
+                        <div className="flex-1">
+                            <h1 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Betting Analysis</h1>
+                        </div>
+                        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                            <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                            </span>
+                            <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Deterministic</span>
+                        </div>
+                    </header>
+                    <main className="flex-1 px-4 py-6 space-y-6 pb-32">
+                        {deterministicMatches.map(match => (
+                            <DeterministicMatchCard key={match.id} match={match} />
+                        ))}
+                    </main>
+                    <section className="fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-[#101622] border-t border-gray-200 dark:border-gray-800 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] pb-safe-area">
+                        <div className="px-4 py-4">
+                            <div className="w-12 h-1 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4"></div>
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Tickets</h3>
+                                <div className="bg-gray-100 dark:bg-gray-800 p-1 rounded-lg flex text-sm font-medium">
+                                    {["Safe", "Balanced", "Risky"].map(type => (
+                                        <button 
+                                            key={type}
+                                            onClick={() => setTicketFilter(type)}
+                                            className={`px-3 py-1.5 rounded-md transition-all ${ticketFilter === type ? 'bg-white dark:bg-[#1e2229] text-primary shadow-sm ring-1 ring-black/5 dark:ring-white/5' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}
+                                        >
+                                            {type}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-[#1e2229] border border-gray-100 dark:border-gray-700/50">
+                                    <div className="flex flex-col">
+                                        <span className="text-sm font-medium text-gray-900 dark:text-white">Arsenal vs Liverpool</span>
+                                        <span className="text-xs text-gray-500 dark:text-gray-400">BTTS: Yes</span>
+                                    </div>
+                                    <span className="material-symbols-outlined text-green-500 text-xl">check_circle</span>
+                                </div>
+                                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-[#1e2229] border border-gray-100 dark:border-gray-700/50">
+                                    <div className="flex flex-col">
+                                        <span className="text-sm font-medium text-gray-900 dark:text-white">Real Madrid vs Barcelona</span>
+                                        <span className="text-xs text-gray-500 dark:text-gray-400">Double Chance: 1X</span>
+                                    </div>
+                                    <span className="material-symbols-outlined text-green-500 text-xl">check_circle</span>
+                                </div>
+                            </div>
+                            <button 
+                                onClick={() => navigate('/')}
+                                className="w-full mt-4 bg-primary hover:bg-primary/90 text-white font-bold py-3.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                                <span>View Full Ticket Analysis</span>
+                                <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                            </button>
+                        </div>
+                    </section>
+                    <div className="h-6 w-full"></div>
+                </div>
+            );
+        };
+
+        // --- Screen 2: LLM Hybrid View ---
+
+        const HybridMatchCard = ({ match }) => {
+            return (
+                <article className="relative flex flex-col bg-white dark:bg-card-dark rounded-xl shadow-sm border border-gray-200 dark:border-card-border overflow-hidden group">
+                    <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/5">
+                        <div className="flex items-center gap-2">
+                            <span className="material-symbols-outlined text-slate-400 text-[18px]">sports_soccer</span>
+                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{match.league}</span>
+                        </div>
+                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{match.time}</span>
+                    </div>
+                    <div className="p-5 flex flex-col gap-5">
+                        <div className="flex flex-col gap-1">
+                            <h3 className="text-xl font-bold leading-tight tracking-tight">{match.team1} <span className="text-slate-400 font-normal text-lg px-1">vs</span> {match.team2}</h3>
+                        </div>
+                        <div className="flex flex-col relative rounded-lg overflow-hidden bg-slate-900 dark:bg-primary/10 border border-slate-900 dark:border-primary/20 p-5 shadow-lg">
+                            {match.id === 101 && (
+                                <div className="absolute top-0 right-0 p-3">
+                                    <div className="flex items-center justify-center size-6 rounded-full bg-emerald-500 text-white dark:bg-emerald-500/20 dark:text-emerald-400">
+                                        <span className="material-symbols-outlined text-[16px] font-bold">check</span>
+                                    </div>
+                                </div>
+                            )}
+                            <span className="text-[10px] font-extrabold text-slate-400 dark:text-blue-300/80 uppercase tracking-widest mb-1.5">Primary Pick • {match.pickType}</span>
+                            <p className="text-white dark:text-blue-50 text-4xl font-black tracking-tighter">{match.pickValue}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-6 items-end">
+                            <div className="flex flex-col gap-2 w-full">
+                                <div className="flex justify-between items-end">
+                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Confidence</span>
+                                    <span className="text-sm font-bold text-slate-800 dark:text-white font-mono">{match.confidence}%</span>
+                                </div>
+                                <div className="relative w-full">
+                                    <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-700/50 rounded-full overflow-hidden flex">
+                                        <div className="h-full bg-transparent w-[40%] border-r border-slate-200 dark:border-slate-600"></div>
+                                        <div className="h-full w-[60%] relative">
+                                            <div className={`absolute inset-y-0 left-0 ${match.primaryColor} h-full rounded-r-full`} style={{width: `${match.bar2}%`}}></div>
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-between text-[9px] font-bold text-slate-400 mt-1 uppercase tracking-wider">
+                                        <span className="pl-[40%] transform -translate-x-1/2">40%</span>
+                                        <span className="pl-[20%]">60%</span>
+                                        <span>80%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col gap-2 items-end pb-4">
+                                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Risk Profile</span>
+                                <span className={`inline-flex items-center px-2.5 py-1 rounded ${match.riskClass} text-xs font-bold uppercase tracking-wide`}>
+                                    {match.riskProfile}
+                                </span>
+                            </div>
+                        </div>
+                        <details className="group/details border-t border-gray-100 dark:border-white/5">
+                            <summary className="flex items-center justify-between pt-4 pb-2 cursor-pointer select-none">
+                                <div className="flex items-center gap-3">
+                                    <div className="size-8 rounded-full bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400">
+                                        <span className="material-symbols-outlined text-[18px]">lightbulb</span>
+                                    </div>
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Secondary Pick</span>
+                                </div>
+                                <span className="material-symbols-outlined text-slate-400 text-sm chevron transition-transform duration-200">expand_more</span>
+                            </summary>
+                            <div className="pt-2 pb-4 pl-11">
+                                <div className="p-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
+                                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{match.secondary}</p>
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Odds: {match.odds}</span>
+                                        <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+                                        <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Probability: {match.prob}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </article>
+            );
+        };
+
+        const LLMHybridScreen = () => {
+            return (
+                <div className="bg-background-light dark:bg-background-dark min-h-screen font-display text-slate-900 dark:text-white overflow-x-hidden selection:bg-primary selection:text-white">
+                    <header className="sticky top-0 z-50 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md border-b border-gray-200 dark:border-white/10 px-4 py-3 flex items-center justify-between">
+                        <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Betting Analysis</h1>
+                        <div className="flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/10">
+                            <span className="material-symbols-outlined text-primary text-[16px] leading-none">smart_toy</span>
+                            <span className="text-primary text-xs font-bold tracking-wide uppercase">LLM Hybrid</span>
+                        </div>
+                    </header>
+                    <main className="flex flex-col w-full pb-20 max-w-3xl mx-auto">
+                        <section className="p-4 space-y-6">
+                            <div className="flex items-center justify-between pb-1">
+                                <h2 className="text-lg font-bold text-slate-800 dark:text-white">Live Insights</h2>
+                                <button className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-primary flex items-center gap-1 transition-colors">
+                                    Filters <span className="material-symbols-outlined text-[16px]">filter_list</span>
+                                </button>
+                            </div>
+                            
+                            {hybridMatches.map(match => (
+                                <HybridMatchCard key={match.id} match={match} />
+                            ))}
+
+                        </section>
+                        <section className="mt-4 px-4 pb-8 border-t border-gray-200 dark:border-white/5 pt-6 bg-slate-50/50 dark:bg-[#0c1018]">
+                            <div className="flex items-center gap-2 mb-4">
+                                <span className="material-symbols-outlined text-primary">receipt_long</span>
+                                <h2 className="text-lg font-bold text-slate-800 dark:text-white">Generated Tickets</h2>
+                            </div>
+                            <div className="bg-slate-200 dark:bg-[#1a202c] p-1 rounded-lg flex mb-6">
+                                <button className="flex-1 py-2 rounded-md text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">Safe</button>
+                                <button className="flex-1 py-2 rounded-md bg-white dark:bg-primary text-slate-900 dark:text-white shadow-sm text-sm font-bold">Balanced</button>
+                                <button className="flex-1 py-2 rounded-md text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">Risky</button>
+                            </div>
+                            <div className="space-y-3">
+                                <div className="group bg-white dark:bg-card-dark p-4 rounded-xl border border-gray-200 dark:border-card-border hover:border-primary/50 transition-colors cursor-pointer flex items-center justify-between">
+                                    <div className="flex items-center gap-4">
+                                        <div className="size-10 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-primary">
+                                            <span className="text-sm font-bold font-mono">3x</span>
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <span className="text-sm font-bold text-slate-900 dark:text-white">Weekend Acca #1</span>
+                                            <span className="text-xs text-slate-500 dark:text-slate-400">3 Selections • High Confidence</span>
+                                        </div>
+                                    </div>
+                                    <span className="material-symbols-outlined text-slate-400 group-hover:text-primary group-hover:translate-x-1 transition-all">chevron_right</span>
+                                </div>
+                                <div className="group bg-white dark:bg-card-dark p-4 rounded-xl border border-gray-200 dark:border-card-border hover:border-primary/50 transition-colors cursor-pointer flex items-center justify-between">
+                                    <div className="flex items-center gap-4">
+                                        <div className="size-10 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-primary">
+                                            <span className="text-sm font-bold font-mono">5x</span>
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <span className="text-sm font-bold text-slate-900 dark:text-white">Value Mix</span>
+                                            <span className="text-xs text-slate-500 dark:text-slate-400">5 Selections • Mixed Markets</span>
+                                        </div>
+                                    </div>
+                                    <span className="material-symbols-outlined text-slate-400 group-hover:text-primary group-hover:translate-x-1 transition-all">chevron_right</span>
+                                </div>
+                            </div>
+                            <button className="w-full mt-4 py-3 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 text-sm font-medium hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
+                                Generate New Ticket
+                            </button>
+                        </section>
+                    </main>
+                    <BottomNav />
+                </div>
+            );
+        };
+
+        // --- App ---
+
+        const App = () => {
+            return (
+                <MemoryRouter>
+                    <Routes>
+                        <Route path="/" element={<LLMHybridScreen />} />
+                        <Route path="/deterministic" element={<DeterministicScreen />} />
+                    </Routes>
+                </MemoryRouter>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
